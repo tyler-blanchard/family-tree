@@ -9,7 +9,7 @@ An interactive, sourced family tree for the Blanchard and Snyder families — ei
 | File | What it is |
 | --- | --- |
 | `index.html` | The whole website: layout, styles, logic and the family data (in the `<script id="ft-data" type="application/json">` block). No build step, no dependencies besides Google Fonts. |
-| `photos/` | Photos used on the site: the shared Blanchard stone at St. Anthony's, the 1835 *Despatch* newspaper notice, the 1939 obituary, the McDougall / Ivy May / Zena markers in Hamilton, and the original tree screenshot. |
+| `photos/` | Photos used on the site: portraits in `photos/portraits/`, the Blanchard and LaFrance stones, a Gallant family group, the J. Henri Blanchard family photograph, the 1835 *Despatch* newspaper notice, the 1939 obituary, the McDougall / Ivy May / Zena markers in Hamilton, and the original tree screenshot. |
 | `README.md` | This file. |
 
 ## What the site does
@@ -17,7 +17,8 @@ An interactive, sourced family tree for the Blanchard and Snyder families — ei
 - **Family tree** — opens in **Direct line** focus mode: Tyler and his 47 direct ancestors only, with cameo portraits. Every card that has known siblings shows a **＋ N siblings** pill — click it to add that family's brothers and sisters beside the ancestor; click again to hide them. The **Everyone** toggle shows all 145 relatives at once. Click anyone for dates, places, parents, marriages, children, confidence and sources. Drag to move; pinch or Ctrl/⌘-scroll to zoom.
 - **Family lines** — a summary of each line: Blanchard; the Acadian in-laws (Doucet, Gallant, DesRoches); Snyder & Fennell; McDougall & Mornington; and the Goulet step-family.
 - **Stories** — six short histories: the sinking of the *Despatch* in 1835, the stone at St. Anthony's, Jeremie's two marriages, Martha and Charlotte at Mill Road, Plumstead to Hamilton, and the Ontario Snyders and Fennells.
-- **People** — the full list of 149 people (the 76 on the original tree plus 73 siblings of ancestors added from the records) with search and filters.
+- **Pictures** — a gallery of every real image in the file: six portraits (Jeremie Blanchard, Domitilde Gallant, Adoline Gallant, Ignace Gallant, Domithilde Doucet/Buote, J. Henri Blanchard), a Gallant family gathering, gravestones and newspaper notices, each with its caption, credit and clickable people. Click any picture to enlarge it.
+- **People** — the full list of 150 people (the 76 on the original tree, 73 siblings of ancestors added from the records, and Adoline Gallant) with search and filters.
 - **Sources & method** — how everything was checked, the confidence scale, corrections to the original tree, open questions, and every source.
 
 ## Confidence labels
@@ -43,7 +44,7 @@ Everything is in `index.html`. Search for `<script id="ft-data" type="applicatio
 - `lines`, `stories`, `corrections`, `gaps`.
 - `tree` — the `focus` (direct ancestors) and `all` (everyone) sets used by the focus mode; the chart layout is computed from each person's `father`, `mother` and `spouses`.
 
-To add a portrait photo: save it as `photos/portraits/<person-id>.jpg` (e.g. `photos/portraits/firmin.jpg`), then add it to the `meta.portraits` map in the data — `"firmin": "photos/portraits/firmin.jpg"` — and the site shows it in place of the illustrated cameo. Person ids are listed in `people`.
+To add a portrait photo for anyone who hasn't got one yet: save it as `photos/portraits/<person-id>.jpg` (e.g. `photos/portraits/michel.jpg`), then either set that person's `portrait` field to the path or add `"<id>": "photos/portraits/<id>.jpg"` to `meta.portraits` in the data — the photo then replaces the illustrated cameo on their tree card, People row and profile. Person ids are listed in `people`.
 
 ## A note on accuracy
 
