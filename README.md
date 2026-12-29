@@ -1,6 +1,6 @@
 # Blanchard–Snyder Family Tree
 
-An interactive, sourced family tree for the Blanchard and Snyder families — six generations from Prince Edward Island, London and Ontario to today.
+An interactive, sourced family tree for the Blanchard and Snyder families — eight generations from Prince Edward Island, London and rural Ontario to Grimsby, Hamilton and today.
 
 **Live site:** https://tyler-blanchard.github.io/family-tree/
 
@@ -14,10 +14,10 @@ An interactive, sourced family tree for the Blanchard and Snyder families — si
 
 ## What the site does
 
-- **Family tree** — a pannable, zoomable chart of 31 people with cameo portraits. Click anyone for dates, places, parents, marriages, children, confidence and sources. Drag to move; pinch or Ctrl/⌘-scroll to zoom.
+- **Family tree** — opens in **Direct line** focus mode: Tyler and his 47 direct ancestors only, with cameo portraits. Every card that has known siblings shows a **＋ N siblings** pill — click it to add that family's brothers and sisters beside the ancestor; click again to hide them. The **Everyone** toggle shows all 145 relatives at once. Click anyone for dates, places, parents, marriages, children, confidence and sources. Drag to move; pinch or Ctrl/⌘-scroll to zoom.
 - **Family lines** — a summary of each line: Blanchard; the Acadian in-laws (Doucet, Gallant, DesRoches); Snyder & Fennell; McDougall & Mornington; and the Goulet step-family.
 - **Stories** — six short histories: the sinking of the *Despatch* in 1835, the stone at St. Anthony's, Jeremie's two marriages, Martha and Charlotte at Mill Road, Plumstead to Hamilton, and the Ontario Snyders and Fennells.
-- **People** — the full list of 76 people with search and filters.
+- **People** — the full list of 149 people (the 76 on the original tree plus 73 siblings of ancestors added from the records) with search and filters.
 - **Sources & method** — how everything was checked, the confidence scale, corrections to the original tree, open questions, and every source.
 
 ## Confidence labels
@@ -41,7 +41,7 @@ Everything is in `index.html`. Search for `<script id="ft-data" type="applicatio
 - `sources` — every source URL keyed by id.
 - `photos` — photo files and captions.
 - `lines`, `stories`, `corrections`, `gaps`.
-- `tree` — card positions and family connections for the chart.
+- `tree` — the `focus` (direct ancestors) and `all` (everyone) sets used by the focus mode; the chart layout is computed from each person's `father`, `mother` and `spouses`.
 
 To add a portrait photo: save it as `photos/portraits/<person-id>.jpg` (e.g. `photos/portraits/firmin.jpg`), then add it to the `meta.portraits` map in the data — `"firmin": "photos/portraits/firmin.jpg"` — and the site shows it in place of the illustrated cameo. Person ids are listed in `people`.
 
