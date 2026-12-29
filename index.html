@@ -482,7 +482,9 @@ a.chip{text-decoration:none}
 .map-grat{fill:none; stroke:var(--map-grid); stroke-width:.6; vector-effect:non-scaling-stroke; pointer-events:none}
 .map-geo{fill:var(--ink-3); opacity:.55; font-family:var(--font-mono); font-size:11px; letter-spacing:.22em; pointer-events:none}
 .map-leader{stroke:var(--ink-3); stroke-width:.8; opacity:.6; vector-effect:non-scaling-stroke; pointer-events:none}
-.map-mk{cursor:pointer}
+.map-mk{cursor:pointer; outline:none}
+.map-mk .mk-hit{fill:transparent; stroke:none; pointer-events:all}
+.map-mk:focus-visible .mk-dot{stroke:var(--accent); stroke-width:3}
 .map-mk .mk-dot{stroke:var(--surface); stroke-width:1.8}
 .map-mk .mk-glyph{fill:none; stroke:var(--mk-glyph); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; pointer-events:none}
 .map-mk .mk-glyph.fill{fill:var(--mk-glyph); stroke:none}
@@ -495,6 +497,8 @@ a.chip{text-decoration:none}
 .map-journey.disaster{stroke:var(--map-disaster); stroke-dasharray:2.5 4; stroke-width:2}
 .map-journey.active{opacity:1; stroke-width:3; stroke-dasharray:none}
 .map-journey.dim{opacity:.14}
+.map-journey-hit{fill:none; stroke:transparent; stroke-width:14; pointer-events:stroke; vector-effect:non-scaling-stroke; cursor:pointer}
+.map-journey-hit.filtered{display:none}
 .map-zoom{position:absolute; right:10px; top:10px; display:flex; flex-direction:column; gap:6px; z-index:2}
 .map-zoom button{min-width:34px; height:34px; border-radius:10px; border:1px solid var(--rule); background:var(--surface); color:var(--ink); font:600 15px/1 var(--font-body); cursor:pointer; box-shadow:var(--shadow-sm)}
 .map-zoom button.wide{height:28px; padding:0 9px; font-size:10.5px; font-family:var(--font-mono); letter-spacing:.06em; text-transform:uppercase}
@@ -511,6 +515,17 @@ a.chip{text-decoration:none}
 .map-card h3{margin:0 0 8px; font:600 10.5px/1.4 var(--font-mono); letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3)}
 .leg-row{display:flex; align-items:center; gap:9px; font-size:13px; margin:5px 0; color:var(--ink)}
 .leg-sym{width:22px; height:22px; flex:none; display:inline-flex; align-items:center; justify-content:center}
+.mc-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px}
+.mc-head h3{margin:0}
+.leg-reset{background:none; border:0; padding:2px 0; font:500 10px/1.4 var(--font-mono); letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); cursor:pointer; text-decoration:underline; text-underline-offset:2px}
+.leg-reset:hover{color:var(--accent)}
+.leg-btn{width:100%; appearance:none; background:none; border:0; font:inherit; color:inherit; text-align:left; cursor:pointer; padding:4px 6px; margin:1px -6px; border-radius:8px}
+.leg-btn:hover, .leg-btn:focus-visible{background:var(--surface-2); outline:none}
+.leg-btn[aria-pressed="false"]{opacity:.38}
+.leg-btn[aria-pressed="false"] .leg-txt{text-decoration:line-through; text-decoration-thickness:1px}
+.leg-txt{flex:1; min-width:0}
+.leg-n{font:500 10px/1 var(--font-mono); color:var(--ink-3); opacity:.9}
+.leg-hint{font-size:11.5px; line-height:1.4; color:var(--ink-3); margin:8px 0 0}
 .leg-line{width:26px; height:0; border-top:2px solid var(--map-route); flex:none}
 .leg-line.dash{border-top-style:dashed}
 .leg-line.dis{width:26px; height:0; border-top:2px dashed var(--map-disaster); flex:none}
@@ -2022,7 +2037,7 @@ var MAP_REGIONS = {
   atlantic: { lon: -45, lat: 43, k: 1.9 },
   all: { k: 1, tx: 0, ty: 0 }
 };
-var mapState = { k: 1, tx: 0, ty: 0, place: null, journey: null, parent: 'all', ready: false };
+var mapState = { k: 1, tx: 0, ty: 0, place: null, journey: null, parent: 'all', hiddenKinds: {}, ready: false };
 var MAP_W = (MAP && MAP.viewW) || 1000, MAP_H = (MAP && MAP.viewH) || 465;
 var mapEls = { places: {}, leaders: {}, journeys: {}, geo: [] };
 function mapPlaces() { return ((MAP && MAP.places) || []).filter(function (pl) { return pl && isFinite(pl.lat) && isFinite(pl.lon); }); }
@@ -2105,6 +2120,22 @@ function mapParentLabel(parent) {
   if (parent === 'mother') return 'Mother\u2019s side (Colleen Snyder / McDougall)';
   return 'All sides';
 }
+/* Legend kinds. Places carry one or more kinds; journeys carry one kind. */
+var MAP_JOURNEY_KINDS = { migration: 'Journey or move', voyage: 'Sea crossing', disaster: 'Lost at sea' };
+function mapPlaceKindList(pl) {
+  var ks = (pl && pl.kinds && pl.kinds.length) ? pl.kinds : ['event'];
+  return ks.map(function (k) { return MAP_KINDS[k] ? k : 'event'; });
+}
+function mapJourneyKind(j) {
+  var k = (j && j.kind) || 'migration';
+  return MAP_JOURNEY_KINDS[k] ? k : 'migration';
+}
+function mapPlaceMatchesKinds(pl) {
+  var ks = mapPlaceKindList(pl);
+  for (var i = 0; i < ks.length; i++) if (!mapState.hiddenKinds[ks[i]]) return true;
+  return false;
+}
+function mapJourneyMatchesKinds(j) { return !mapState.hiddenKinds[mapJourneyKind(j)]; }
 function mapCurve(j, placesIndex) {
   var a = placesIndex[j.from], b = placesIndex[j.to]; if (!a || !b) return '';
   var x1 = mapX(a.lon), y1 = mapY(a.lat), x2 = mapX(b.lon), y2 = mapY(b.lat);
@@ -2126,7 +2157,7 @@ function renderMapView() {
     '<button type="button" class="fchip" data-region="britain" aria-pressed="false">Britain &amp; France</button>' +
     '<button type="button" class="fchip" data-region="atlantic" aria-pressed="false">Atlantic</button>';
   var html = '<div class="page-head"><span class="eyebrow">Map</span><h2 class="page-title">Journeys and places</h2>' +
-    '<p class="page-intro">Where the family lived, married, died and travelled \u2014 from Brittany, Wexford and London to Prince Edward Island, Ontario, and out across Canada and the United States. Click a marker or a place name for the story behind it, or pick a journey to trace it on the map. Use the Parent filter to narrow the map to Tyler\u2019s father\u2019s or mother\u2019s side.</p></div>' +
+    '<p class="page-intro">Where the family lived, married, died and travelled \u2014 from Brittany, Wexford and London to Prince Edward Island, Ontario, and out across Canada and the United States. Click a marker or a journey line for the story behind it, or pick a journey from the list to trace it. Use the Parent filter to narrow the map to Tyler\u2019s father\u2019s or mother\u2019s side, and click any legend item to show or hide that kind of place or journey.</p></div>' +
     '<div class="map-layout"><div class="map-col">' +
     '<div class="map-filters"><span class="mf-label">Filter by parent</span><div class="map-parent-chips" role="group" aria-label="Filter places and journeys by parent">' +
       '<button type="button" class="fchip" data-parent="all" aria-pressed="true">All sides</button>' +
@@ -2149,7 +2180,7 @@ function renderMapView() {
     '<p class="map-hint" id="mapHint">Drag to move \u00B7 Ctrl/\u2318-scroll or buttons to zoom \u00B7 click a marker for details \u00B7 ' + places.length + ' places, ' + journeys.length + ' journeys</p>' +
     '<div id="mapDetail" class="map-detail" aria-live="polite"></div></div>' +
     '<aside class="map-side">' +
-      '<div class="map-card"><h3>Legend</h3><div id="mapLegend"></div></div>' +
+      '<div class="map-card"><div class="mc-head"><h3>Legend</h3><button type="button" class="leg-reset" id="mapLegendReset">Show all</button></div><div id="mapLegend"></div><p class="leg-hint">Click a legend item to show or hide that kind; combine it with the Parent filter above the map.</p></div>' +
       '<div class="map-card"><h3>Journeys</h3><p class="jr-count" id="mapJourneyCount">' + journeys.length + ' routes \u2014 pick one to trace it</p><ul class="jr-list" id="mapJourneyList"></ul><p class="jr-empty" id="mapJourneyEmpty">No journeys match this parent filter.</p></div>' +
     '</aside></div>';
   el.innerHTML = html;
@@ -2168,7 +2199,8 @@ function renderMapView() {
   /* journeys */
   document.getElementById('mapJourneys').innerHTML = journeys.map(function (j) {
     var d = mapCurve(j, placesIndex); if (!d) return '';
-    return '<path class="map-journey ' + esc(j.kind || 'migration') + '" data-journey="' + esc(j.id) + '" d="' + d + '"><title>' + esc(j.name + (j.year ? ' (' + j.year + ')' : '')) + '</title></path>';
+    return '<path class="map-journey ' + esc(j.kind || 'migration') + '" data-journey="' + esc(j.id) + '" d="' + d + '"><title>' + esc(j.name + (j.year ? ' (' + j.year + ')' : '')) + '</title></path>' +
+      '<path class="map-journey-hit" data-journey="' + esc(j.id) + '" data-journey-hit="' + esc(j.id) + '" d="' + d + '"></path>';
   }).join('');
 
   /* markers + leaders */
@@ -2179,10 +2211,11 @@ function renderMapView() {
     ld += '<line class="map-leader" data-leader="' + esc(pl.id) + '" x1="0" y1="0" x2="0" y2="0" visibility="hidden"></line>';
     mk += '<g class="map-mk" data-place="' + esc(pl.id) + '" tabindex="0" role="button" aria-label="' + esc(pl.name) + '">' +
       '<g class="mk-inner" style="color:var(--mk-glyph)">' +
+        '<circle class="mk-hit" r="17"></circle>' +
         '<circle class="mk-dot" r="9.5" style="fill:var(' + tok + ')"></circle>' +
         mapGlyph(kind) +
         '<text class="mk-label" x="13" y="4">' + esc(shortName) + '</text>' +
-      '</g></g>';
+      '</g><title>' + esc(pl.name) + '</title></g>';
   });
   document.getElementById('mapLeaders').innerHTML = ld;
   document.getElementById('mapMarkers').innerHTML = mk;
@@ -2190,11 +2223,16 @@ function renderMapView() {
   /* legend */
   var leg = '';
   ['birth', 'marriage', 'death', 'home', 'port', 'event'].forEach(function (k) {
-    leg += '<div class="leg-row"><span class="leg-sym"><svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9.5" style="fill:var(' + MAP_KINDS[k].token + ')"></circle><g style="color:var(--mk-glyph)">' + mapGlyph(k) + '</g></svg></span>' + esc(MAP_KINDS[k].label) + '</div>';
+    var n = places.filter(function (pl) { return mapPlaceKindList(pl).indexOf(k) >= 0; }).length;
+    leg += '<button type="button" class="leg-row leg-btn" data-kind="' + esc(k) + '" aria-pressed="true" title="Show or hide ' + esc(MAP_KINDS[k].label) + ' places">' +
+      '<span class="leg-sym"><svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9.5" style="fill:var(' + MAP_KINDS[k].token + ')"></circle><g style="color:var(--mk-glyph)">' + mapGlyph(k) + '</g></svg></span>' +
+      '<span class="leg-txt">' + esc(MAP_KINDS[k].label) + '</span><span class="leg-n" aria-hidden="true">' + n + '</span></button>';
   });
-  leg += '<div class="leg-row"><span class="leg-sym"><span class="leg-line"></span></span>Journey or move</div>' +
-    '<div class="leg-row"><span class="leg-sym"><span class="leg-line dash"></span></span>Sea crossing</div>' +
-    '<div class="leg-row"><span class="leg-sym"><span class="leg-line dis"></span></span>Lost at sea</div>';
+  [['migration', '<span class="leg-line"></span>'], ['voyage', '<span class="leg-line dash"></span>'], ['disaster', '<span class="leg-line dis"></span>']].forEach(function (row) {
+    var k = row[0], n = journeys.filter(function (j) { return mapJourneyKind(j) === k; }).length;
+    leg += '<button type="button" class="leg-row leg-btn" data-kind="' + esc(k) + '" aria-pressed="true" title="Show or hide ' + esc(MAP_JOURNEY_KINDS[k]) + ' journeys">' +
+      '<span class="leg-sym">' + row[1] + '</span><span class="leg-txt">' + esc(MAP_JOURNEY_KINDS[k]) + '</span><span class="leg-n" aria-hidden="true">' + n + '</span></button>';
+  });
   document.getElementById('mapLegend').innerHTML = leg;
 
   /* journey list */
@@ -2210,16 +2248,19 @@ function renderMapView() {
   for (var j2 = 0; j2 < lds.length; j2++) mapEls.leaders[lds[j2].getAttribute('data-leader')] = lds[j2];
   var jps = document.querySelectorAll('#mapJourneys .map-journey');
   for (var j3 = 0; j3 < jps.length; j3++) mapEls.journeys[jps[j3].getAttribute('data-journey')] = jps[j3];
+  mapEls.journeyHits = {};
+  var jhs = document.querySelectorAll('#mapJourneys .map-journey-hit');
+  for (var j4 = 0; j4 < jhs.length; j4++) mapEls.journeyHits[jhs[j4].getAttribute('data-journey')] = jhs[j4];
   mapEls.geo = Array.prototype.slice.call(document.querySelectorAll('#mapGeo .map-geo'));
   mapEls.sides = { places: {}, journeys: {} };
   places.forEach(function (pl) { mapEls.sides.places[pl.id] = mapPlaceSides(pl); });
   journeys.forEach(function (j) { mapEls.sides.journeys[j.id] = mapJourneySides(j); });
 
   mapState.ready = true;
-  mapState.k = 1; mapState.tx = 0; mapState.ty = 0; mapState.place = null; mapState.journey = null; mapState.parent = 'all';
+  mapState.k = 1; mapState.tx = 0; mapState.ty = 0; mapState.place = null; mapState.journey = null; mapState.parent = 'all'; mapState.hiddenKinds = {};
 
   var svg = document.getElementById('mapSvg');
-  var drag = { down: false, moved: false, sx: 0, sy: 0, tx: 0, ty: 0, id: null };
+  var drag = { down: false, moved: false, sx: 0, sy: 0, tx: 0, ty: 0, placeId: null, journeyId: null };
   function toView(e) { var r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * MAP_W, y: (e.clientY - r.top) / r.height * MAP_H, r: r }; }
   function zoomAt(vx, vy, factor) {
     var nk = clamp(mapState.k * factor, 1, 42); if (nk === mapState.k) return;
@@ -2236,32 +2277,38 @@ function renderMapView() {
   }
   svg.addEventListener('pointerdown', function (e) {
     if (e.button !== undefined && e.button !== 0) return;
+    var mkEl = e.target.closest ? e.target.closest('.map-mk') : null;
+    var jpEl = e.target.closest ? e.target.closest('.map-journey, .map-journey-hit') : null;
     drag.down = true; drag.moved = false; drag.sx = e.clientX; drag.sy = e.clientY; drag.tx = mapState.tx; drag.ty = mapState.ty;
+    drag.placeId = mkEl ? mkEl.getAttribute('data-place') : null;
+    drag.journeyId = (!mkEl && jpEl) ? jpEl.getAttribute('data-journey') : null;
     try { svg.setPointerCapture(e.pointerId); } catch (er) {}
   });
   svg.addEventListener('pointermove', function (e) {
     if (!drag.down) return;
     var r = svg.getBoundingClientRect();
     var dx = (e.clientX - drag.sx) / r.width * MAP_W, dy = (e.clientY - drag.sy) / r.height * MAP_H;
-    if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
     drag.moved = true; svg.classList.add('dragging');
     mapState.tx = drag.tx + dx; mapState.ty = drag.ty + dy; clampView(); mapUpdate();
   });
   function endDrag() { drag.down = false; svg.classList.remove('dragging'); if (drag.moved) setTimeout(function () { drag.moved = false; }, 30); }
-  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointerup', function () {
+    var pid = drag.placeId, jid = drag.journeyId, wasMoved = drag.moved;
+    drag.placeId = null; drag.journeyId = null;
+    endDrag();
+    if (wasMoved) return;
+    /* pointer capture retargets the click to the <svg>, so the item under the
+       pointerdown is remembered and selected here instead of in a click handler */
+    if (pid) mapSelectPlace(pid);
+    else if (jid) mapSelectJourney(jid);
+  });
   svg.addEventListener('pointercancel', endDrag);
   svg.addEventListener('wheel', function (e) {
     if (!(e.ctrlKey || e.metaKey)) return;
     e.preventDefault(); var v = toView(e); zoomAt(v.x, v.y, e.deltaY < 0 ? 1.18 : 1 / 1.18);
   }, { passive: false });
   svg.addEventListener('dblclick', function (e) { var v = toView(e); zoomAt(v.x, v.y, 1.6); });
-  svg.addEventListener('click', function (e) {
-    if (drag.moved) return;
-    var mkEl = e.target.closest ? e.target.closest('.map-mk') : null;
-    if (mkEl) { mapSelectPlace(mkEl.getAttribute('data-place')); return; }
-    var jp = e.target.closest ? e.target.closest('.map-journey') : null;
-    if (jp) { mapSelectJourney(jp.getAttribute('data-journey')); return; }
-  });
   svg.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     var mkEl = e.target.closest ? e.target.closest('.map-mk') : null;
@@ -2274,6 +2321,10 @@ function renderMapView() {
   for (var rb = 0; rb < rbs.length; rb++) rbs[rb].addEventListener('click', function () { mapRegion(this.getAttribute('data-region')); });
   var pbs = el.querySelectorAll('.map-parent-chips .fchip');
   for (var pb = 0; pb < pbs.length; pb++) pbs[pb].addEventListener('click', function () { mapSetParent(this.getAttribute('data-parent')); });
+  var lgb = el.querySelectorAll('#mapLegend .leg-btn');
+  for (var lg = 0; lg < lgb.length; lg++) lgb[lg].addEventListener('click', function () { mapToggleLegend(this.getAttribute('data-kind')); });
+  var lgr = document.getElementById('mapLegendReset');
+  if (lgr) lgr.addEventListener('click', mapResetLegend);
   var jls = el.querySelectorAll('#mapJourneyList .jr-item');
   for (var jl = 0; jl < jls.length; jl++) jls[jl].addEventListener('click', function () { mapSelectJourney(this.getAttribute('data-journey')); });
   var det = document.getElementById('mapDetail');
@@ -2290,10 +2341,34 @@ function mapSetParentButtons(active) {
   for (var i = 0; i < pbs.length; i++) pbs[i].setAttribute('aria-pressed', pbs[i].getAttribute('data-parent') === active ? 'true' : 'false');
 }
 function mapPlaceIsVisible(id) {
-  return mapSidesMatch((mapEls.sides && mapEls.sides.places && mapEls.sides.places[id]) || 'b', mapState.parent);
+  var pl = mapPlace(id); if (!pl) return false;
+  return mapSidesMatch((mapEls.sides && mapEls.sides.places && mapEls.sides.places[id]) || 'b', mapState.parent) && mapPlaceMatchesKinds(pl);
 }
 function mapJourneyIsVisible(id) {
-  return mapSidesMatch((mapEls.sides && mapEls.sides.journeys && mapEls.sides.journeys[id]) || 'b', mapState.parent);
+  var j = mapJourney(id); if (!j) return false;
+  return mapSidesMatch((mapEls.sides && mapEls.sides.journeys && mapEls.sides.journeys[id]) || 'b', mapState.parent) && mapJourneyMatchesKinds(j);
+}
+function mapHiddenKindCount() {
+  var n = 0;
+  for (var k in mapState.hiddenKinds) if (mapState.hiddenKinds[k]) n++;
+  return n;
+}
+function mapLegendButtonsSync() {
+  var bs = document.querySelectorAll('#mapLegend .leg-btn');
+  for (var i = 0; i < bs.length; i++) {
+    var k = bs[i].getAttribute('data-kind');
+    bs[i].setAttribute('aria-pressed', mapState.hiddenKinds[k] ? 'false' : 'true');
+  }
+}
+function mapToggleLegend(kind) {
+  if (!kind) return;
+  if (mapState.hiddenKinds[kind]) delete mapState.hiddenKinds[kind];
+  else mapState.hiddenKinds[kind] = true;
+  mapApplyParentFilter();
+}
+function mapResetLegend() {
+  mapState.hiddenKinds = {};
+  mapApplyParentFilter();
 }
 function mapClearSelection() {
   mapState.place = null; mapState.journey = null;
@@ -2314,23 +2389,26 @@ function mapApplyParentFilter() {
   var places = mapPlaces(), journeys = mapJourneys(), parent = mapState.parent;
   var vp = 0, vj = 0;
   places.forEach(function (pl) {
-    var ok = mapSidesMatch((mapEls.sides.places && mapEls.sides.places[pl.id]) || 'b', parent);
+    var ok = mapSidesMatch((mapEls.sides.places && mapEls.sides.places[pl.id]) || 'b', parent) && mapPlaceMatchesKinds(pl);
     if (ok) vp++;
     var nd = mapEls.places[pl.id]; if (nd) nd.classList.toggle('filtered', !ok);
     var ld = mapEls.leaders[pl.id]; if (ld) ld.classList.toggle('filtered', !ok);
   });
   journeys.forEach(function (j) {
-    var ok = mapSidesMatch((mapEls.sides.journeys && mapEls.sides.journeys[j.id]) || 'b', parent);
+    var ok = mapSidesMatch((mapEls.sides.journeys && mapEls.sides.journeys[j.id]) || 'b', parent) && mapJourneyMatchesKinds(j);
     if (ok) vj++;
     var jp = mapEls.journeys[j.id]; if (jp) jp.classList.toggle('filtered', !ok);
+    var jh = mapEls.journeyHits && mapEls.journeyHits[j.id]; if (jh) jh.classList.toggle('filtered', !ok);
     var li = document.querySelector('#mapJourneyList .jr-item[data-journey="' + j.id + '"]');
     if (li) li.classList.toggle('filtered', !ok);
   });
+  mapLegendButtonsSync();
   var empty = document.getElementById('mapJourneyEmpty'); if (empty) empty.style.display = vj ? 'none' : 'block';
   var cnt = document.getElementById('mapFilterCount');
-  if (cnt) cnt.textContent = 'Showing ' + vp + ' of ' + places.length + ' places \u00B7 ' + vj + ' of ' + journeys.length + ' journeys';
+  var hidden = mapHiddenKindCount();
+  if (cnt) cnt.textContent = (vp || vj) ? ('Showing ' + vp + ' of ' + places.length + ' places \u00B7 ' + vj + ' of ' + journeys.length + ' journeys') : 'No places or journeys match these filters';
   var jc = document.getElementById('mapJourneyCount');
-  if (jc) jc.textContent = (parent === 'all') ? journeys.length + ' routes \u2014 pick one to trace it' : vj + ' of ' + journeys.length + ' routes match this parent filter \u2014 pick one to trace it';
+  if (jc) jc.textContent = (parent === 'all' && !hidden) ? journeys.length + ' routes \u2014 pick one to trace it' : vj + ' of ' + journeys.length + ' routes match the active filters \u2014 pick one to trace it';
   var selHidden = (mapState.place && !mapPlaceIsVisible(mapState.place)) || (mapState.journey && !mapJourneyIsVisible(mapState.journey));
   if (selHidden) mapClearSelection();
   mapUpdate();
@@ -2399,8 +2477,17 @@ function mapShowIntro() {
   var det = document.getElementById('mapDetail'); if (!det) return;
   var extra = '';
   if (mapState.parent && mapState.parent !== 'all') extra = ' <strong>' + esc(mapParentLabel(mapState.parent)) + '</strong> is selected above, so only places and journeys linked to that side are shown.';
+  var hidden = mapHiddenKindCount();
+  if (hidden) extra += ' ' + hidden + ' legend categor' + (hidden === 1 ? 'y is' : 'ies are') + ' hidden \u2014 click the legend item again to show it.';
   det.innerHTML = '<p class="md-kinds">How to read the map</p><h3>Follow a family across the Atlantic</h3>' +
     '<p>Each marker is a place where someone in the tree was born, married, lived, died or was buried \u2014 its symbol shows what happened there. The curved lines are journeys: pick a route from the list, or click any marker to read about the place and the people connected to it.' + extra + '</p>';
+}
+function mapRevealDetail() {
+  var det = document.getElementById('mapDetail'); if (!det) return;
+  var r = det.getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight || 0;
+  if (r.top > vh - 120) {
+    try { det.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) { det.scrollIntoView(false); }
+  }
 }
 function mapSelectPlace(pid) {
   if (!mapPlaceIsVisible(pid)) return;
@@ -2421,6 +2508,7 @@ function mapSelectPlace(pid) {
   if (touching.length) h += '<p class="md-jr">Journeys through here</p><div class="chips">' + touching.map(function (j) { return '<button type="button" class="chip" data-journey="' + esc(j.id) + '">' + esc(j.name) + '</button>'; }).join('') + '</div>';
   if (srcs.length) h += '<p class="src-row"><span class="blk-h">Sources:</span> ' + srcs.map(function (sid) { return sourceLinkHtml(sid); }).join(' \u00B7 ') + '</p>';
   det.innerHTML = h;
+  mapRevealDetail();
 }
 function mapSelectJourney(jid) {
   if (!mapJourneyIsVisible(jid)) return;
@@ -2451,6 +2539,7 @@ function mapSelectJourney(jid) {
   if (ppl.length) h += '<p class="md-jr">People on this journey</p><div class="chips">' + ppl.map(function (id) { return '<button type="button" class="chip" data-open-person="' + esc(id) + '">' + esc(byId[id].name) + '</button>'; }).join('') + '</div>';
   if (srcs.length) h += '<p class="src-row"><span class="blk-h">Sources:</span> ' + srcs.map(function (sid) { return sourceLinkHtml(sid); }).join(' \u00B7 ') + '</p>';
   det.innerHTML = h;
+  mapRevealDetail();
 }
 
 function renderSourcesView() {
