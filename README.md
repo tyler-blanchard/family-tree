@@ -14,11 +14,13 @@ An interactive, sourced family tree for the Blanchard and Snyder families — ei
 
 ## What the site does
 
-- **Family tree** — opens in **Direct line** focus mode: Tyler and his 47 direct ancestors only, with cameo portraits. Every card that has known siblings shows a **＋ N siblings** pill — click it to add that family's brothers and sisters beside the ancestor; click again to hide them. The **Everyone** toggle shows all 145 relatives at once. Click anyone for dates, places, parents, marriages, children, confidence and sources. Drag to move; pinch or Ctrl/⌘-scroll to zoom.
+- **Family tree** — opens in **Direct line** focus mode: Tyler and his 47 direct ancestors only. Real portraits appear where they survive; for everyone else a related picture (gravestone, obituary, family photograph) is shown, labelled “related”. Every card that has known siblings shows a **＋ N siblings** pill — click it to add that family's brothers and sisters beside the ancestor; click again to hide them. The **Everyone** toggle shows all 145 relatives at once. Click anyone for dates, places, parents, marriages, children, confidence and sources. Drag to move; pinch or Ctrl/⌘-scroll to zoom.
 - **Family lines** — a summary of each line: Blanchard; the Acadian in-laws (Doucet, Gallant, DesRoches); Snyder & Fennell; McDougall & Mornington; and the Goulet step-family.
 - **Stories** — six short histories: the sinking of the *Despatch* in 1835, the stone at St. Anthony's, Jeremie's two marriages, Martha and Charlotte at Mill Road, Plumstead to Hamilton, and the Ontario Snyders and Fennells.
-- **Pictures** — a gallery of every real image in the file: six portraits (Jeremie Blanchard, Domitilde Gallant, Adoline Gallant, Ignace Gallant, Domithilde Doucet/Buote, J. Henri Blanchard), a Gallant family gathering, gravestones and newspaper notices, each with its caption, credit and clickable people. Click any picture to enlarge it.
-- **People** — the full list of 150 people (the 76 on the original tree, 73 siblings of ancestors added from the records, and Adoline Gallant) with search and filters.
+- **Pictures** — a gallery of every real image in the file (52 photos): six portraits, a Gallant family gathering, gravestones, obituaries, death registrations and newspaper notices, each with its caption, credit and clickable people. Click any picture to enlarge it.
+- **Map** — an interactive map of 50 places and 28 journeys from Brittany, Ireland and London to Prince Edward Island, Ontario and out west, with symbol markers (birth, marriage, death, home, port, event), a legend, region zoom buttons, clickable place details and traceable journey routes.
+- **Cousins & relatives** — the People tab includes a relationship filter (Direct line · Aunts, uncles & siblings · Cousins) and now holds 334 people, including 178 cousins and descendants of the ancestors’ siblings added in December 2026.
+- **People** — the full list of 334 people (the original tree, the siblings of ancestors, and their descendants — cousins of every degree) with search and line/relationship filters.
 - **Sources & method** — how everything was checked, the confidence scale, corrections to the original tree, open questions, and every source.
 
 ## Confidence labels
@@ -32,7 +34,7 @@ An interactive, sourced family tree for the Blanchard and Snyder families — ei
 
 ## Privacy
 
-Living family members are shown only with what appears in the family tree or in published obituaries (name, birth year, "Living"). No living person was researched online. The page carries a `noindex` tag so search engines skip it.
+Living family members are shown only with what appears in the family tree, published obituaries and family knowledge (name, birth year, city, marriages/children where published). Public research avoided social media, people-search sites and contact details; no photos of living people are used. The page carries a `noindex` tag so search engines skip it.
 
 ## Editing the data
 
@@ -42,7 +44,7 @@ Everything is in `index.html`. Search for `<script id="ft-data" type="applicatio
 - `sources` — every source URL keyed by id.
 - `photos` — photo files and captions.
 - `lines`, `stories`, `corrections`, `gaps`.
-- `tree` — the `focus` (direct ancestors) and `all` (everyone) sets used by the focus mode; the chart layout is computed from each person's `father`, `mother` and `spouses`.
+- `tree` — the `focus` (direct ancestors) and `all` (everyone drawn on the chart) sets; `map` — places, journeys and the simplified land outline; the chart layout is computed from each person's `father`, `mother` and `spouses`.
 
 To add a portrait photo for anyone who hasn't got one yet: save it as `photos/portraits/<person-id>.jpg` (e.g. `photos/portraits/michel.jpg`), then either set that person's `portrait` field to the path or add `"<id>": "photos/portraits/<id>.jpg"` to `meta.portraits` in the data — the photo then replaces the illustrated cameo on their tree card, People row and profile. Person ids are listed in `people`.
 
